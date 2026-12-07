@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>社内デモ</title>
+<style>
+*{box-sizing:border-box}html{color-scheme:light}body{margin:0;background:#f5f4ef;color:#202920;font:16px/1.65 system-ui,"Yu Gothic UI",sans-serif}
+header{padding:16px clamp(20px,6vw,88px);border-bottom:1px solid #d8ddd2;font-size:15px;font-weight:650;letter-spacing:.04em}
+main{width:min(420px,calc(100% - 40px));margin:clamp(40px,10vh,100px) auto}h1{font-size:clamp(26px,5vw,34px);letter-spacing:-.04em;margin:0 0 28px}label{display:block;margin-top:18px;font-weight:650}
+input,button{font:inherit;border-radius:7px;padding:11px 14px}input{display:block;width:100%;background:#fff;border:1px solid #869185;margin-top:5px}button{border:0;background:#28583d;color:white;cursor:pointer;font-weight:650}
+form button{width:100%;margin-top:24px}button:disabled{opacity:.65} :focus-visible{outline:3px solid #1675a8;outline-offset:3px}#message{color:#a33324;min-height:1.6em}
+#viewer{height:100vh;height:100dvh}#viewer:not([hidden]){display:flex;flex-direction:column}#viewer header{display:flex;justify-content:space-between;align-items:center;padding-block:10px}#viewer button{font-size:14px;padding:6px 16px}iframe{width:100%;flex:1;border:0;background:#fff}
+</style>
+<section id="entry">
+  <header>社内デモ</header>
+  <main>
+    <h1>デモにログイン</h1>
+    <form id="login">
+      <label for="user">ID</label><input id="user" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+      <label for="password">パスワード</label><input type="password" id="password" autocomplete="current-password" required>
+      <button id="submit">デモを開く</button><p id="message" role="alert"></p>
+    </form>
+  </main>
+</section>
+<section id="viewer" hidden><header>社内デモ<button id="logout" type="button">ログアウト</button></header></section>
+<script>
+"use strict";
+const envelope = {"salt":"ETib3fyldyZeLDbNzropmg==","iv":"LJS/vHsgRQ+YvI9u","data":"d+oLSkZb2SkP84Nu6dovCqjs1N/xiDJsP19pSu5xhlH81mP81KW/6J/NAuW+Deo7nI+rSV3kKJygRVOvfVIFfia7vCqXlTXmLTi0tCZQ8sNRhCsafbPJo74x/zUxTSBvDks6nqgI0QN819zGDcHx06ZDdAowdUjTtYuE7uCgd7e7Y+UUs026NVyDdRoMMeVEjL/xdBw6NBu4joQLzd3ekVGgMe0SCUTqIR2GRyp/5g6K3Lm75GLj/qPro61tFe5Mz1EfaduNj1llTObPJ8F6YhIRN+Cfa4gjAC6pvn6wfbLjv2KMnJB7RjZYCzPACNPY6miR6KrTY4Yen7zafD7ddnPsSxSe30NVC904v8DgWLfv6XGmQF7tc4iOKtC8Te3NcUGLYWtoyAoGcnCiSylEK6Whazo9fnKgJYedpqPrHKOYeXp3rl+WkHfbzBja7zKzfegfHC9N7upydlAYHWRL4FJr0WIXut0Pue8JiZ9MKeUZb8qFpreEt7wiUNBRHT7fOfyaUEVgAmgWpBCbbV5/ywIIyyBGgjHpcgFSSUK2RCsS3AmcYRje+VLWWvwtYDij4Vvv8t2sXjKmJ0rC3bC4mRKNHBnSZQBayLnzi7LxYhCsuAz8U8d7TcGSYrMgMFQa03hScgdw34oAoA5wdIUG22jXOxHZUHov+V/htDOOxYxOZG+j9xyabb9tcRksQCAVU1ki2VpEgq747vTX+FC3zP7/o82TcfNkm6tm4HKPjd1lfhtwZoBJzDI5j97wizmPCSFuovZWxw9eOawWAdTYqqnodBBygfjWPH2vyIpF493f+DltKBFQCV1rRGCgTw2GSlxHFWUNLqaMotER5Q=="};
+const bytes = value => Uint8Array.from(atob(value), c => c.charCodeAt(0));
+const byId = id => document.getElementById(id);
+
+byId("login").addEventListener("submit", async event => {
+  event.preventDefault();
+  const pass = byId("password");
+  const message = byId("message");
+  message.textContent = "";
+  byId("submit").disabled = true;
+  try {
+    if (!globalThis.crypto?.subtle) {
+      message.textContent = "最新版のEdgeまたはChromeで、ファイルまたはHTTPSのURLを開いてください。";
+      return;
+    }
+    const input = JSON.stringify([byId("user").value.trim(), pass.value]);
+    const material = await crypto.subtle.importKey("raw",new TextEncoder().encode(input),"PBKDF2",false,["deriveKey"]);
+    const key = await crypto.subtle.deriveKey({name:"PBKDF2",salt:bytes(envelope.salt),iterations:600000,hash:"SHA-256"},material,{name:"AES-GCM",length:256},false,["decrypt"]);
+    const plaintext = await crypto.subtle.decrypt({name:"AES-GCM",iv:bytes(envelope.iv)},key,bytes(envelope.data));
+
+    const frame = document.createElement("iframe");
+    frame.title = "デモの内容";
+    frame.srcdoc = new TextDecoder().decode(plaintext);
+    byId("viewer").append(frame);
+    byId("entry").hidden = true;
+    byId("viewer").hidden = false;
+    byId("logout").focus();
+  } catch {
+    message.textContent = "IDまたはパスワードが違います。";
+    pass.focus();
+  } finally {
+    pass.value = "";
+    byId("submit").disabled = false;
+  }
+});
+byId("logout").addEventListener("click", () => {
+  byId("viewer").querySelector("iframe").remove();
+
+  byId("viewer").hidden = true;
+  byId("entry").hidden = false;
+  byId("login").reset();
+  byId("user").focus();
+});
+</script>
+</html>
