@@ -84,12 +84,13 @@ button:disabled { opacity:.6; cursor:wait; }
 </section>
 <script>'use strict';
 
-const envelope={"salt":"ifiBsuXQYgwfqTSgbifD4Q==","iterations":600000,"iv":"vfq4E6sSHZ3kGvDe","data":"VWA0Hne16K7pfP9OxKtTsYgl5+6Rry3aPJCxJdpzHqhgp+l6giXyz3wiS5ZVawDujGdiR8ycC8XcS6oqBfWggQeBUKIBgxh2MKSMfiBF1Pn7MIepwkUQX8lI1ksHQP9yisO7bZxL9IdJRsQj00fLrjNkObRc0CMrFa0jXoTCi50HVS5R48vf1UQITkoZx14NslN2Bj2BjFaK06YrJtphaP0PsE3QNZlTZfK3eYnZklNfazuaZ0wBgIzW8qC5dUG+TQjKUkvAi9PR0N96oCOqiunhmxaOC9KH9CeFMhDsvvYMKwyyU+Cqm6JPl9zAOFx3ba5O3QltDglj6QREri3Q11diteVGm874qozDj5mBeulY+IJPJCBLkPDcSUnpWgYUZj02A0/nDLTkSs+PP1pd1o/dSiHw+CoXk5d4PieXYgWKdQLrmmF6cr3vMWom3KDXDDbuzvrCVUQ7uA7R4mLjSiUY8igPTbIsqEpn/TmUmwlbt570fHsGCiuqGzRPb1NZWQ/EmJnqguL8SUhOlHnwscaAb05ORgxUPw=="};
+const envelope={"salt":"IDgk5fjalBCCGLl7+VM1Ag==","iterations":600000,"iv":"381mVqXgoLy/6yXJ","data":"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"};
 const el=id=>document.getElementById(id);
 const decoder=new TextDecoder();
 let key;
 let currentUrl;
 let viewRequest=0;
+let removeAtlasHandler;
 
 function decode(value){
   return Uint8Array.fromBase64?Uint8Array.fromBase64(value):Uint8Array.from(atob(value),c=>c.charCodeAt(0));
@@ -99,6 +100,8 @@ function decrypt(key,iv,data){
 }
 function closeItem(){
   viewRequest++;
+  removeAtlasHandler?.();
+  removeAtlasHandler=undefined;
   el('item-body').replaceChildren();
   if(currentUrl)URL.revokeObjectURL(currentUrl);
   currentUrl=undefined;
@@ -113,7 +116,7 @@ function showContents(){
 function loadChunk(path){
   return new Promise((resolve,reject)=>{
     const script=document.createElement('script');
-    script.src=path.replace("content/","demo-content-");
+    script.src=path;
     script.onload=()=>{
       const chunk=script.encryptedChunk;
       script.remove();
@@ -128,6 +131,32 @@ function loadChunk(path){
     document.head.append(script);
   });
 }
+async function openEncryptedResource(sessionKey,resource){
+  const response=await fetch(resource.path,{credentials:'same-origin'});
+  if(!response.ok)throw Error('Content file could not be loaded.');
+  const compressed=await decrypt(sessionKey,resource.iv,await response.arrayBuffer());
+  const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
+  return new Response(stream).arrayBuffer();
+}
+function attachAtlas(item,sessionKey,request,content){
+  const frame=document.createElement('iframe');
+  frame.title=item.title;
+  frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
+  const handleAsset=({source,data,ports})=>{
+    if(source!==frame.contentWindow||data?.type!=='atlas-asset'||typeof data.path!=='string'||ports.length!==1)return;
+    const port=ports[0];
+    const resource=Object.hasOwn(item.assets,data.path)?item.assets[data.path]:null;
+    if(!resource){port.postMessage(null);port.close();return;}
+    openEncryptedResource(sessionKey,resource).then(bytes=>{
+      if(request===viewRequest)port.postMessage(bytes,[bytes]);
+    }).catch(()=>{if(request===viewRequest)port.postMessage(null);})
+      .finally(()=>port.close());
+  };
+  window.addEventListener('message',handleAsset);
+  removeAtlasHandler=()=>window.removeEventListener('message',handleAsset);
+  frame.srcdoc=decoder.decode(content);
+  el('item-body').append(frame);
+}
 async function openItem(item){
   closeItem();
   const request=viewRequest;
@@ -141,6 +170,13 @@ async function openItem(item){
   el('item-title').focus();
   el('content-status').textContent='読み込み中…';
   try{
+    if(item.kind==='atlas'){
+      const content=await openEncryptedResource(sessionKey,item.viewer);
+      if(request!==viewRequest)return;
+      attachAtlas(item,sessionKey,request,content);
+      el('content-status').textContent='';
+      return;
+    }
     const chunks=await Promise.all(item.chunks.map(loadChunk));
     if(request!==viewRequest)return;
     const ciphertext=new Uint8Array(item.size);
