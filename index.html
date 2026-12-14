@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="icon" href="data:,">
-<title>医学書院 3D人体</title>
+<title>医学書院電子サービスデモ一覧</title>
 <style>
 :root {
   color-scheme:light; font:16px/1.65 "Yu Gothic UI","Hiragino Sans",Meiryo,sans-serif;
@@ -20,6 +20,7 @@ button,a { touch-action:manipulation; }
 :focus-visible { outline:3px solid #167a96; outline-offset:3px; }
 .bar { display:flex; align-items:center; justify-content:space-between; gap:10px; min-height:75px; padding:6px 28px 6px 20px; border-top:3px solid var(--brand); border-bottom:1px solid var(--line); background:#fff; }
 .jintai-logo { display:block; width:288px; max-width:100%; height:auto; min-width:0; }
+.portal-title { color:var(--deep); font-size:clamp(.95rem,2.5vw,1.22rem); font-weight:700; }
 .bar-actions { display:flex; gap:8px; flex-wrap:wrap; justify-content:end; }
 .bar button { padding:6px 11px; color:var(--deep); background:#fff; border:1px solid var(--line); border-radius:5px; cursor:pointer; font-size:.84rem; }
 main { margin:auto; padding:0 5vw; }
@@ -61,7 +62,7 @@ button:disabled { opacity:.6; cursor:wait; }
 </head>
 <body>
 <header class="bar" id="portal-bar">
-  <img class="jintai-logo" src="./3D-Jintai-v2.svg" alt="医学書院 3D人体" width="288" height="60">
+  <span class="portal-title">医学書院電子サービスデモ一覧</span>
   <div class="bar-actions" id="actions" hidden>
     <button id="back" type="button" hidden>← 総目次へ</button>
     <button id="logout" type="button">ログアウト</button>
@@ -99,6 +100,7 @@ button:disabled { opacity:.6; cursor:wait; }
 <script>'use strict';
 
 const envelope={"salt":"IDgk5fjalBCCGLl7+VM1Ag==","iterations":600000,"iv":"381mVqXgoLy/6yXJ","data":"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"};
+const atlasUpgrade={"sourceHash":"3e620c47d04f69861b1650f7e5c157ea4443e053a95833f2c4bf920d6aa75f2b","edits":[{"at":3276,"count":1,"insert":["\t    if(start?.id===e.pointerId&&start.button===0){","\t      const part=partAt(e,canvas);","\t      if(part)setSelection(part);","\t    }"]},{"at":3274,"count":1,"insert":["\t  canvas.addEventListener('pointerleave',hideHover);","\t  canvas.addEventListener('pointercancel',()=>{start=null;hideHover();});"]},{"at":3271,"count":0,"insert":["\t    hoverPart(e,canvas);"]},{"at":3269,"count":1,"insert":["\t  canvas.addEventListener('pointerdown',e=>{hideHover();start=e.isPrimary?{id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button}:null;});"]},{"at":3261,"count":1,"insert":["\t  controls.addEventListener('change',()=>{hideHover();redraw();});"]},{"at":3242,"count":5,"insert":["\t  return hit&&(hit.object.userData.part??byMesh.get(hit.object)?.records[hit.batchId]?.part);","\t}","\tfunction hideHover(){","\t  hoverPoint=undefined;","\t  clearTimeout(hoverTimer);hoverTimer=undefined;","\t  hoverTip.hidden=true;","\t}","\tfunction hoverPart(event,canvas){","\t  if(event.pointerType==='touch'||event.buttons){hideHover();return;}","\t  hoverPoint={clientX:event.clientX,clientY:event.clientY};","\t  if(!hoverTip.hidden)positionHover(hoverPoint);","\t  if(hoverTimer!==undefined)return;","\t  hoverTimer=setTimeout(()=>{","\t    hoverTimer=undefined;","\t    if(!hoverPoint)return;","\t    const part=partAt(hoverPoint,canvas);","\t    hoverTip.hidden=!part;","\t    if(!part)return;","\t    if(hoverTip.textContent!==part.name)hoverTip.textContent=part.name;","\t    positionHover(hoverPoint);","\t  },45);","\t}","\tfunction positionHover(point){","\t  const rect=el('viewport').getBoundingClientRect();","\t  const x=point.clientX-rect.left,y=point.clientY-rect.top;","\t  const width=hoverTip.offsetWidth,height=hoverTip.offsetHeight;","\t  const left=x+14+width\u003c=rect.width?x+14:x-width-12;","\t  const top=y+17+height\u003c=rect.height?y+17:y-height-12;","\t  hoverTip.style.left=Ms.clamp(left,5,Math.max(5,rect.width-width-5))+'px';","\t  hoverTip.style.top=Ms.clamp(top,5,Math.max(5,rect.height-height-5))+'px';"]},{"at":3240,"count":1,"insert":["\t  const hits=pickRay.intersectObjects(candidateMeshes,false).filter(hit=>{","\t    if(enabled&&clipPlane.distanceToPoint(hit.point)\u003c0)return false;","\t    const batch=byMesh.get(hit.object);","\t    return !batch||batch.mesh.getVisibleAt(hit.batchId);","\t  });"]},{"at":3238,"count":1,"insert":["\t  const byMesh=new Map(candidateBatches.map(batch=>[batch.mesh,batch]));","\t  const candidateMeshes=[...byMesh.keys(),...highlight.children.filter(mesh=>mesh.visible&&mesh.userData.part)];"]},{"at":3232,"count":1,"insert":["\tfunction partAt(event,canvas){"]},{"at":3209,"count":0,"insert":["\t  hideHover();"]},{"at":2994,"count":2,"insert":["\t    if(part)mesh.material=accent?focusMaterial:observationMaterial(part);","\t    else mesh.visible=accent;"]},{"at":2991,"count":1,"insert":["\tfunction styleSelection(accent=lastAccent){"]},{"at":2953,"count":0,"insert":["\t  hideHover();"]},{"at":2878,"count":1,"insert":["\t    dirty=false;lastAccent=accent;"]},{"at":2873,"count":4,"insert":["\t  const accent=!state.observe&&(!state.pulse||pulsing&&pulseBrightness(time-pulseStart)>=.36);","\t  if(dirty||accent!==lastAccent){","\t    styleSelection(accent);","\t    focusMaterial.emissiveIntensity=accent?1.04:.24;"]},{"at":2777,"count":0,"insert":["\tconst hoverTip=el('hover-part');","\tlet hoverPoint,hoverTimer;"]},{"at":2768,"count":1,"insert":["\tlet dirty=false, frame=0, pulseStart=0, lastAccent=false;"]},{"at":235,"count":0,"insert":["        \u003cdiv id=\"hover-part\" class=\"hover-part\" aria-hidden=\"true\" hidden>\u003c/div>"]},{"at":100,"count":0,"insert":[".hover-part { position:absolute; z-index:6; pointer-events:none; max-width:min(270px,calc(100% - 12px)); padding:5px 9px; border:1px solid #a9919b; border-radius:6px; background:#fff; box-shadow:0 2px 7px #2b222625; color:var(--ink); font-size:.8rem; font-weight:650; overflow-wrap:anywhere; }"]}]};
 const el=id=>document.getElementById(id);
 const decoder=new TextDecoder();
 let key;
@@ -172,13 +174,25 @@ function attachAtlas(item,sessionKey,request,content){
   };
   window.addEventListener('message',handleAsset);
   removeAtlasHandler=()=>window.removeEventListener('message',handleAsset);
-  frame.srcdoc=decoder.decode(content).replace('</head>','<style>.page-header{display:none!important}</style></head>');
+  frame.srcdoc=content.replace('</head>','<style>.page-header{display:none!important}</style></head>');
   el('portal-bar').hidden=true;
   el('atlas-bar').hidden=false;
   el('item-heading').classList.add('sr-only');
   el('viewer').classList.add('atlas-shell');
   el('item-body').append(frame);
   el('atlas-back').focus({preventScroll:true});
+}
+async function atlasHtml(bytes){
+  const html=decoder.decode(bytes);
+  if(!atlasUpgrade)return html;
+  const hash=new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
+  const sourceHash=Array.from(hash,byte=>byte.toString(16).padStart(2,'0')).join('');
+  if(sourceHash!==atlasUpgrade.sourceHash)return html;
+  const lines=html.split('\n');
+  for(const {at,count,insert} of atlasUpgrade.edits){
+    lines.splice(at,count,...insert);
+  }
+  return lines.join('\n');
 }
 async function openItem(item){
   closeItem();
@@ -194,7 +208,7 @@ async function openItem(item){
   el('content-status').textContent='読み込み中…';
   try{
     if(item.kind==='atlas'){
-      const content=await openEncryptedResource(sessionKey,item.viewer);
+      const content=await atlasHtml(await openEncryptedResource(sessionKey,item.viewer));
       if(request!==viewRequest)return;
       attachAtlas(item,sessionKey,request,content);
       el('content-status').textContent='';
