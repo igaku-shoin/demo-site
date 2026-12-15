@@ -123,24 +123,76 @@ function nestView(source){
 }
 
 let detachNest;
-function attachNest(frame){
-  const channel=new MessageChannel(),store='nest.rectal.demo.v2';
-  const ready=e=>{
-    if(e.source!==frame.contentWindow||e.data!=='nest-ready')return;
-    window.removeEventListener('message',ready);
-    frame.contentWindow.postMessage('nest-port','*',[channel.port2]);
-  };
-  channel.port1.onmessage=({data})=>{
-    try{
-      if(data.read)channel.port1.postMessage({load:localStorage.getItem(store)});
-      else if(typeof data.save==='string'&&Array.isArray(JSON.parse(data.save))){
-        localStorage.setItem(store,data.save);
-        channel.port1.postMessage({saved:true});
-      }
-    }catch{channel.port1.postMessage({error:true});}
-  };
-  window.addEventListener('message',ready);
-  detachNest=()=>{window.removeEventListener('message',ready);channel.port1.close();detachNest=undefined;};
+function sharedNest(source){
+  const app=nestView(source);
+  return app.replace(/port[.]onmessage=m=>.*?;port[.]postMessage[(][{]read:true[}][)]/,'port.onmessage=receiveCloud;port.postMessage({read:true})')
+    .replace('if(window.parent===window)',()=>"let baseData='[]',dirtySync=false,cloudState='接続中',legacy=[],stageImport=[],cloudReady=false;\nfunction readList(str){let data=JSON.parse(str||'[]');if(!Array.isArray(data))throw Error();data.forEach(identify);return data.map(safeUser)}\nfunction dataText(list){return JSON.stringify(list.map(safeUser))}\nfunction mergeChanged(before,local,remote){\n let out=structuredClone(remote);\n for(let raw of local){\n let old=before.find(x=>x.uid===raw.uid);if(equal(old,raw))continue;\n let i=out.findIndex(x=>x.uid===raw.uid);\n if(i<0){out=combine(out,[raw]).next;continue}\n if(equal(old,out[i])){out[i]=raw;continue}\n if(equal(out[i],raw))continue;\n try{out[i]=threeWay(old,raw,out[i])}catch{out=combine(out,[raw]).next}\n }return out\n}\nfunction threeWay(old,local,remote){\n if(equal(local,remote)||equal(old,remote))return local;\n if(equal(old,local))return remote;\n if(!old||!local||!remote||typeof old!=='object'||typeof local!=='object'||typeof remote!=='object')throw Error();\n if(Array.isArray(old)&&(local.length!==old.length||remote.length!==old.length))throw Error();\n if(old.rid&&(old.rid!==remote.rid||old.rid!==local.rid))throw Error();\n if(typeof local.text==='string'&&local.text!==remote.text&&local.text!==old.text&&remote.text!==old.text)throw Error();\n let result=Array.isArray(old)?[]:{};for(let k of Object.keys(local))result[k]=k==='updated'?Math.max(local[k],remote[k]):threeWay(old[k],local[k],remote[k]);return result\n}\nconst localNav=nav;\nnav=function(){localNav();$('saved').textContent=cloudState;$('saved').title='クリックで共有データを再確認';$('saved').style.cursor='pointer';$('saved').onclick=()=>port.postMessage({retry:true})};\nfunction reportSync(t){cloudState=t;if($('saved'))status(t)}\nfunction notice(s){$('warning').hidden=!s;$('warning').textContent=s}\nfunction launchFailure(){layout('<section><h1>共有データに接続できません</h1><p>保存済みのデータは変更していません。通信状態を確認してから再接続してください。</p><button class=\"cta\" onclick=\"port.postMessage({retry:true})\">再接続</button></section>')}\nfunction migratePage(){\n active=null;mode=6;\n layout('<h1>この端末に残っているデータ</h1><section><p>次のユーザーの全演習回、下書き、講評を総目次の利用者全員と共有します。仮名と練習用データであることを確認してください。</p>'+legacy.map((u,k)=>'<label class=\"criterion\"><span>'+esc(u.name)+'　'+allRuns(u).length+'回</span><input type=\"checkbox\" class=\"moveItem\" value=\"'+k+'\"></label><details><summary>解答・評価を確認</summary>'+allRuns(u).map((r,n)=>'<h3>第'+(n+1)+'回　'+esc(r.rating||'—')+'　'+esc(r.decision||'未判定')+'</h3>'+r.answers.map((a,i)=>'<p style=\"white-space:pre-wrap;overflow-wrap:anywhere\">課題'+(i+1)+'　'+(a.done?'提出済み':'未提出')+'　'+esc(a.grade)+'<br>'+esc(a.text||'（空欄）')+'<br>講評　'+esc(a.comment||'なし')+'<br>'+axes.map((x,j)=>esc(x)+'　'+esc(a.checks[j])).join('<br>')+'</p>').join('')).join('')+'</details>').join('')+'<p><button class=\"cta\" onclick=\"moveLocal()\">選択したデータを共有する</button>　<button class=\"add\" onclick=\"home()\">あとで確認</button></p><p id=\"info\"></p></section>')\n}\nfunction moveLocal(){let selected=Array.from(document.querySelectorAll('.moveItem:checked'),el=>legacy[+el.value]);if(!selected.length){$('info').textContent='共有する人を選んでください。';return}\n users=combine(users,selected).next;legacy=legacy.filter(u=>!selected.includes(u));stageImport.push(...selected.map(u=>u.uid));persist();home()}\nconst standardHome=home;\nhome=function(){standardHome();let note=document.querySelector('.login .note');if(note)note.textContent='総目次の利用者全員が、ユーザー一覧・下書き・提出内容・評価を閲覧、編集できます。個人認証はありません。仮名と練習用データだけを使ってください。';let shortcut=document.querySelector('.login .link');if(shortcut)shortcut.textContent='暗号化ファイルの入出力 →';\n if(legacy.length)document.querySelector('.login h1').insertAdjacentHTML('afterend','<button class=\"link\" onclick=\"migratePage()\">この端末の過去データを確認（'+legacy.length+'人）</button>')};\npersist=function(){if(!cloudReady)return;users.forEach(identify);let raw=dataText(users);dirtySync=true;reportSync('共有保存中…');port.postMessage({write:raw,base:baseData,migration:stageImport,immediate:!document.activeElement?.matches('textarea')})};\nfunction swapCloud(list){\n const id=active?.uid,prev=active,from=users,idx=users.findIndex(x=>x.uid===id),oldFocus=document.activeElement;\n users=list;\n if(active){let i=users.findIndex(x=>x.uid===id);if(i>=0){\n if(equal(safeUser(prev),users[i])&&mode!==1&&mode!==3){users[i]=prev;return}\n\n if(mode===3)profile(i);else openUser(i,mode);\n }else home()}\n else if(mode===2){let q=$('query')?.value||'',pending=$('pending')?.checked;admin();$('query').value=q;$('pending').checked=!!pending;filterList()}\n else if(mode===0){if(oldFocus?.id==='nick'){let val=oldFocus.value;home();$('nick').value=val;$('nick').focus()}else home()}\n}\nfunction receiveCloud({data}){\n try{\n if(data.offline){reportSync('未同期・再試行');notice(data.capacity?'共有データの上限です。ファイルを書き出して保管してください。':'共有先と通信できません。同期完了まで画面を閉じないでください。');if(data.first)launchFailure();return}\n if(data.cacheError){notice('この端末に一時保存できません。共有保存完了まで画面を閉じないでください。');return}\n if(data.boot!==undefined){\n users=readList(data.boot);baseData=dataText(users);cloudReady=true;reportSync('共有済み');notice('');\n if(data.pending){let p=data.pending;users=mergeChanged(readList(p.base),readList(p.raw),users);stageImport=p.migration||[];persist()}\n try{let prior=JSON.parse(data.prior||\"[]\");if(prior.some(x=>!x.uid||!x.rid)){prior.forEach(identify);port.postMessage({legacyIds:JSON.stringify(prior),original:data.prior})}legacy=readList(JSON.stringify(prior)).filter(x=>!data.moved.includes(x.uid)&&!stageImport.includes(x.uid)&&!users.some(u=>u.uid===x.uid&&equal(x,u)))}catch{legacy=[];notice(\"この端末の旧データの一部を確認できません。元の保存内容は保持しています。\")}\n if(legacy.length)migratePage();else home();return}\n if(data.committed){baseData=data.committed;if(data.more||baseData!==dataText(users))return;dirtySync=false;stageImport=[];reportSync('共有済み');notice('');return}\n if(data.refresh!==undefined||data.collision!==undefined){\n let other=readList(data.refresh??data.collision),before=readList(baseData),local=readList(dataText(users));let merged=mergeChanged(before,local,other);\n baseData=dataText(other);swapCloud(merged);\n if(data.collision!==undefined||dataText(users)!==baseData)persist();else{dirtySync=false;reportSync('共有済み');notice('')}return}\n if(data.online&&!dirtySync){reportSync('共有済み');notice('')}\n }catch{notice('共有データを読み込めません。更新せずに再読み込みしてください。');reportSync('取込エラー')}\n}\n\nif(window.parent===window)")
+    .replace('このブラウザーの登録者','共有中の全登録者').replace('入力はこのブラウザーに自動保存されます。','入力は全ユーザーに共有されます。').replace('自動同期はありません。','通常のデータは自動同期されます。ファイルは移行・バックアップ用です。').replace('授業内','授業内');
+}
+function attachNest(frame,lesson){
+const channel=new MessageChannel(),port=channel.port1,endpoint='https://nest-learning-sync-igsh-2026.igaku-shoin-3286.chatgpt.site/sync',old='nest.rectal.demo.v2',pendingKey='nest.sync.pending.v1',migrated='nest.sync.migrated.v1';
+let closed=false,timer,version=-1,key,token,writing=false,queue=null,booted=false,checkTimer,waiting=false,checking=false;
+const send=m=>{if(!closed)port.postMessage(m)};
+const ready=e=>{if(e.source!==frame.contentWindow||e.data!=='nest-ready')return;window.removeEventListener('message',ready);frame.contentWindow.postMessage('nest-port','*',[channel.port2])};
+const digest=async label=>new Uint8Array(await crypto.subtle.digest('SHA-256',await new Blob([label,lesson]).arrayBuffer()));
+const b64=bytes=>{let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode(...bytes.subarray(i,i+8192));return btoa(s)};
+async function pack(text){
+ let iv=crypto.getRandomValues(new Uint8Array(12)),z=await new Response(new Blob([text]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer();
+ let body=await crypto.subtle.encrypt({name:'AES-GCM',iv},key,z);return b64(iv)+'.'+b64(new Uint8Array(body))
+}
+async function unpack(payload){
+ if(!payload)return '[]';let [iv,data]=payload.split('.'),z=await crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},key,decode(data));
+ return await new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()
+}
+async function request(obj){
+ let res=await fetch(endpoint,{method:'POST',credentials:'omit',referrerPolicy:'no-referrer',headers:{'Content-Type':'text/plain;charset=UTF-8'},body:JSON.stringify({...obj,token}),signal:AbortSignal.timeout(14000)});
+ if(res.status===409)return null;if(!res.ok)throw Error('network');let body=await res.json();if(!Number.isSafeInteger(body.revision))throw Error('revision');return body
+}
+async function loadCloud(first=false){
+ if(checking||writing||closed||waiting)return;checking=true;
+ try{
+ let v=version,remote=await request({op:'read',revision:v});
+ if(queue||writing||version!==v)return;
+ if(first||remote.revision!==v){
+ let raw=await unpack(remote.payload);if(queue||writing||version!==v)return;
+ version=remote.revision;
+ if(first){let pending=JSON.parse(localStorage.getItem(pendingKey)||'null'),prior=localStorage.getItem(old),moved=JSON.parse(localStorage.getItem(migrated)||'[]');
+ booted=true;send({boot:raw,prior,moved,pending,revision:version})}
+ else send({refresh:raw,revision:version})
+ }else send({online:true})
+ }catch{send({offline:true,first})}finally{checking=false}
+}
+async function flush(){
+ if(!queue||writing||waiting||!booted)return;
+ writing=true;let current=queue;queue=null;
+ try{
+ let payload=await pack(current.raw);
+ if(payload.length>850000)throw Error('capacity');
+ let res=await request({op:'write',revision:version,payload});
+ if(!res){let remote=await request({op:'read',revision:-1});let raw=await unpack(remote.payload);
+ version=remote.revision;waiting=true;queue=null;send({collision:raw,revision:version});return}
+ version=res.revision;
+ if(!queue){if(localStorage.getItem(pendingKey)===current.serial)localStorage.removeItem(pendingKey);
+ if(current.migration?.length)localStorage.setItem(migrated,JSON.stringify([...new Set([...JSON.parse(localStorage.getItem(migrated)||'[]'),...current.migration])]));send({committed:current.raw,revision:version})}
+ else{queue.base=current.raw;cache(queue);send({committed:current.raw,revision:version,more:true})}
+ }catch(e){queue=queue||current;send({offline:true,capacity:e.message==='capacity'});clearTimeout(timer);if(e.message!=='capacity')timer=setTimeout(()=>{timer=null;flush()},7000)}
+ finally{writing=false;if(queue&&!timer&&!waiting)timer=setTimeout(()=>{timer=null;flush()},300)}
+}
+function cache(item){item.serial=JSON.stringify({raw:item.raw,base:item.base,migration:item.migration});try{localStorage.setItem(pendingKey,item.serial)}catch{send({cacheError:true})}}
+port.onmessage=async({data})=>{
+ try{
+ if(data.read){token=Array.from(await digest('nest-v1-access:'),x=>x.toString(16).padStart(2,'0')).join('');key=await crypto.subtle.importKey('raw',await digest('nest-v1-data:'),'AES-GCM',false,['encrypt','decrypt']);await loadCloud(true);
+ checkTimer=setInterval(()=>{if(!closed&&booted&&!document.hidden&&!queue)loadCloud()},12000)}
+ if(data.retry){if(queue)flush();else loadCloud(!booted)}
+ if(data.legacyIds&&localStorage.getItem(old)===data.original)localStorage.setItem(old,data.legacyIds);
+ if(typeof data.write==='string'&&booted){
+ waiting=false;queue={raw:data.write,base:data.base,migration:data.migration};cache(queue);
+ clearTimeout(timer);timer=setTimeout(()=>{timer=null;flush()},data.immediate?0:450)
+ }
+ }catch{send({offline:true,first:!booted})}
+};
+window.addEventListener('message',ready);
+detachNest=()=>{window.removeEventListener('message',ready);closed=true;clearInterval(checkTimer);clearTimeout(timer);timer=null;port.close();if(queue&&!writing)flush();detachNest=undefined}
 }
 function closeItem(){
   detachNest?.();
@@ -259,7 +311,7 @@ async function openItem(item){
       const frame=document.createElement('iframe');
       frame.title=item.title;
       frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
-      if(item.nestPayload){frame.sandbox.add("allow-downloads");attachNest(frame);frame.srcdoc=nestView(decoder.decode(content));}
+      if(item.nestPayload){frame.sandbox.add("allow-downloads");attachNest(frame,content);frame.srcdoc=sharedNest(decoder.decode(content));}
       else frame.src=currentUrl;
       el('item-body').append(frame);
     }else{
