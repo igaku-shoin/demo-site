@@ -114,6 +114,13 @@ function decode(value){
 function decrypt(key,iv,data){
   return crypto.subtle.decrypt({name:'AES-GCM',iv:decode(iv)},key,data);
 }
+function nestView(source){
+  return source.replace('<form onsubmit="register();return false">','<div class="enroll">')
+    .replace('<button class="cta">登録してログイン</button></form>','<button type="button" class="cta" onclick="register()">登録してログイン</button></div>')
+    .replace('<input id="nick"','<input id="nick" onkeydown="if(event.keyCode===13&&!event.isComposing){event.preventDefault();register()}"')
+    .replace('</body>', '</body>');
+}
+
 let detachNest;
 function attachNest(frame){
   const channel=new MessageChannel(),store='nest.rectal.demo.v2';
@@ -251,7 +258,7 @@ async function openItem(item){
       const frame=document.createElement('iframe');
       frame.title=item.title;
       frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
-      if(item.nestPayload){attachNest(frame);frame.srcdoc=decoder.decode(content);}
+      if(item.nestPayload){attachNest(frame);frame.srcdoc=nestView(decoder.decode(content));}
       else frame.src=currentUrl;
       el('item-body').append(frame);
     }else{
