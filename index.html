@@ -63,6 +63,9 @@ body.nest-open{height:100dvh;display:grid;grid-template-rows:minmax(0,1fr)}body.
 .nest-open main,.nest-open #portal-home,.nest-open #item-heading{display:none}
 .nest-open #portal-bar #item-title{font:700 clamp(1rem,2.5vw,1.25rem)/1.45 "Yu Gothic UI",Meiryo,sans-serif;letter-spacing:.025em}
 .nest-open #viewer,.nest-open #item-body,.nest-open iframe{height:100%;min-height:0}
+body.dash-open{height:100dvh;overflow:hidden}
+.dash-open #portal-bar,.dash-open #item-heading,.dash-open main{display:none}
+.dash-open #viewer,.dash-open #item-body,.dash-open #item-body iframe{height:100%;min-height:0}
 body.igs-radar-open{height:100dvh;overflow:hidden}
 .igs-radar-open #portal-bar,.igs-radar-open #item-heading,.igs-radar-open main{display:none}
 .igs-radar-open #viewer,.igs-radar-open #item-body,.igs-radar-open #item-body iframe{height:100%;min-height:0}
@@ -245,7 +248,54 @@ function attachRadar(frame,request){
     detachRadar=undefined;
   };
 }
+let detachDash;
+function attachDash(frame,request,html){
+  function catalogButton(detail){
+    const logo=document.querySelector('.hdr .publisher');
+    if(!logo)return;
+    const style=document.createElement('style');
+    style.textContent=`
+      .hdr button#catalogBack{display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;background:transparent;border:1px solid #ffffff85;border-radius:5px;color:#fff;font:600 13px/1.4 system-ui;padding:7px 11px;cursor:pointer;min-height:34px}
+      .hdr button#catalogBack:hover{background:#ffffff20}
+      .hdr button#catalogBack:focus-visible{outline:2px solid white;outline-offset:3px}
+      #hflib .hdr #catalogBack{margin-left:auto;margin-right:12px}
+      @media(max-width:830px){.hdr .dashTitle,#hflib .hdr .dashTitle{display:none}}
+      @media(max-width:490px){.hdr .links .original{position:absolute;right:4%;top:84px;font-size:12px;color:#823249}.hero h1{padding-right:92px;font-size:clamp(18px,5.6vw,25px)}.hdr button#catalogBack{font-size:12px;padding:6px 8px}#hflib .hdr #catalogBack{margin-right:5px}}
+      @media(max-width:360px){.hdr .dashLogo,#hflib .hdr .dashLogo{width:88px}.hdr .publisher,#hflib .hdr .publisher{width:56px}#hflib .bar.hdr{padding-inline:9px}}
+    `;
+    document.head.append(style);
+    const back=document.createElement('button');
+    back.type='button';back.id='catalogBack';back.textContent='← 総目次へ';
+    back.onclick=()=>parent.postMessage('dash-catalog-back','*');
+    logo.before(back);
+    if(!detail){
+      window.addEventListener('message',e=>{
+        const child=document.querySelector('iframe');
+        if(e.source===child?.contentWindow&&!child.hidden&&e.data==='dash-catalog-back')parent.postMessage('dash-catalog-back','*');
+      });
+      parent.postMessage('dash-catalog-ready','*');
+    }
+  }
+  const receive=e=>{
+    if(request!==viewRequest||!frame.isConnected||e.source!==frame.contentWindow||e.origin!=='null')return;
+    if(e.data==='dash-catalog-ready'){
+      document.body.classList.add('dash-open');
+      window.scrollTo(0,0);
+    }else if(e.data==='dash-catalog-back')showContents();
+  };
+  window.addEventListener('message',receive);
+  detachDash=()=>{
+    window.removeEventListener('message',receive);
+    document.body.classList.remove('dash-open');
+    detachDash=undefined;
+  };
+  const install='('+catalogButton.toString()+')';
+  const source=html.replace('function bindHome(fieldName){',m=>m+'\n'+install+'(true);\n');
+  const end=source.lastIndexOf('</body>');
+  frame.srcdoc=source.slice(0,end)+'<script>'+install+'(false);<\/script>'+source.slice(end);
+}
 function closeItem(){
+  detachDash?.();
   detachRadar?.();
   if(document.body.classList.contains('nest-open')){
     document.body.classList.remove('nest-open');
@@ -369,6 +419,7 @@ async function openItem(item){
       frame.title=item.title;
       frame.setAttribute('sandbox','allow-scripts allow-popups allow-popups-to-escape-sandbox');
       if(item.nc){await ncOpen(frame,content,request);if(request!==viewRequest)return}else if(item.nestPayload){frame.sandbox.add("allow-downloads");const complete=await threeCases(content);if(request!==viewRequest)return;attachNest(frame,content);frame.srcdoc=complete;}
+      else if(item.chunks?.length===1&&item.chunks[0]==='content/ismart-dash.js'){attachDash(frame,request,decoder.decode(content));}
       else{
         if(item.kind==='html'&&Array.isArray(item.chunks)&&item.chunks.length===1&&item.chunks[0]==='content/igs-radar.js')attachRadar(frame,request);
         frame.src=currentUrl;
