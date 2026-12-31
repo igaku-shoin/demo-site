@@ -382,6 +382,46 @@ async function atlasHtml(bytes){
   }
   return lines.join('\n');
 }
+// Refresh only RADAR. A portal tab can outlive several publications.
+function radarEntry(item){
+  return item?.kind==='html'&&Array.isArray(item.chunks)&&
+    item.chunks.length===1&&item.chunks[0]==='content/igs-radar.js';
+}
+async function readRadar(sessionKey,request){
+  const current=()=>request===viewRequest&&key===sessionKey;
+  async function read(path){
+    const response=await fetch(path,{cache:'no-store',mode:'same-origin',redirect:'error'});
+    if(!response.ok)throw Error('RADAR unavailable');
+    return response.text();
+  }
+  for(let attempt=0;attempt<2;attempt++){
+    if(!current())return;
+    try{
+      // Only subrequests vary. Never navigate or change the shared URL.
+      const suffix=attempt?'?refresh='+crypto.randomUUID():'';
+      const [page,source]=await Promise.all([
+        read('./index.html'+suffix),read('content/igs-radar.js'+suffix)
+      ]);
+      if(!current())return;
+      // Treat both responses as data, never execute fetched code.
+      const matches=[...page.matchAll(/^[ \t]*const envelope=(\{[^\r\n]*\});[ \t]*$/gm)];
+      const chunk=/^document\.currentScript\.encryptedChunk="([A-Za-z0-9+/=]+)";$/.exec(source);
+      if(matches.length!==1||!chunk)throw Error('Invalid RADAR files');
+      const next=JSON.parse(matches[0][1]);
+      if(next.salt!==envelope.salt||next.iterations!==envelope.iterations)throw Error('Session changed');
+      const clear=await decrypt(sessionKey,next.iv,decode(next.data));
+      if(!current())return;
+      const entries=JSON.parse(decoder.decode(clear)).filter(radarEntry);
+      const bytes=decode(chunk[1]);
+      if(entries.length!==1||bytes.length!==entries[0].size)throw Error('Incomplete RADAR files');
+      return await decrypt(sessionKey,entries[0].iv,bytes);
+    }catch(error){
+      if(!current())return;
+      if(attempt)throw error;
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+  }
+}
 async function openItem(item){
   closeItem();
   const request=viewRequest;
@@ -402,13 +442,18 @@ async function openItem(item){
       el('content-status').textContent='';
       return;
     }
-    const chunks=item.nestPayload?[decode(item.nestPayload)]:await Promise.all(item.chunks.map(loadChunk));
-    if(request!==viewRequest)return;
-    const ciphertext=new Uint8Array(item.size);
-    let offset=0;
-    for(const chunk of chunks){ciphertext.set(chunk,offset);offset+=chunk.length;}
-    if(offset!==item.size)throw Error('Incomplete content.');
-    const compressed=await decrypt(sessionKey,item.iv,ciphertext);
+    let compressed;
+    if(radarEntry(item)&&location.protocol!=='file:'){
+      compressed=await readRadar(sessionKey,request);
+    }else{
+      const chunks=item.nestPayload?[decode(item.nestPayload)]:await Promise.all(item.chunks.map(loadChunk));
+      if(request!==viewRequest)return;
+      const ciphertext=new Uint8Array(item.size);
+      let offset=0;
+      for(const chunk of chunks){ciphertext.set(chunk,offset);offset+=chunk.length;}
+      if(offset!==item.size)throw Error('Incomplete content.');
+      compressed=await decrypt(sessionKey,item.iv,ciphertext);
+    }
     if(request!==viewRequest)return;
     const stream=new Blob([compressed]).stream().pipeThrough(new DecompressionStream('gzip'));
     const content=await new Response(stream).arrayBuffer();
@@ -435,7 +480,7 @@ async function openItem(item){
   }catch{
     if(request!==viewRequest)return;
     showContents();
-    el('content-error').textContent='項目を開けませんでした。もう一度選ぶか、配信用ファイル一式が揃っていることを確認してください。';
+    el('content-error').textContent=radarEntry(item)?'IGS RADARを読み込めませんでした。少し待ってから再度選択してください。解決しない場合は総目次を再読み込みしてログインしてください。':'項目を開けませんでした。もう一度選ぶか、配信用ファイル一式が揃っていることを確認してください。';
     el('content-error').hidden=false;
   }
 }
